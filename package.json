@@ -86,7 +86,9 @@
         "compile": "tsc -p ./",
         "watch": "tsc --watch -p ./",
         "package": "vsce package --no-dependencies",
-        "lint": "eslint src"
+        "lint": "eslint src test",
+        "pretest": "tsc -p test",
+        "test": "node --test out/test/process.test.js"
     },
     "devDependencies": {
         "@types/node": "^22.0.0",
