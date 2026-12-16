@@ -87,8 +87,8 @@
         "watch": "tsc --watch -p ./",
         "package": "vsce package --no-dependencies",
         "lint": "eslint src test",
-        "pretest": "tsc -p test",
-        "test": "node --test out/test/process.test.js"
+        "pretest": "node -e \"require('node:fs').rmSync('out/test', {recursive:true, force:true})\" && tsc -p test",
+        "test": "node --test \"out/test/**/*.test.js\""
     },
     "devDependencies": {
         "@types/node": "^22.0.0",

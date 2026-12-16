@@ -3,8 +3,8 @@
 Run `npm ci` from the repository root, then `npm test`. No Python, Odoo or VS Code
 installation is needed. The npm `pretest` hook uses the existing TypeScript
 compiler and strict settings to build this directory into `out/test`.
-Node runs the compiled suite. Add new suite paths to the test script in
-`package.json`. Run `npm run lint` to check both source and test files.
+This directory is cleared before compilation. Node discovers all compiled
+`*.test.js` suites automatically. Run `npm run lint` to check both source and test files.
 
 Each invocation gets a fresh working directory under the OS temporary directory
 via `mkdtemp`. Register cleanup immediately with `t.after` so Node removes the
