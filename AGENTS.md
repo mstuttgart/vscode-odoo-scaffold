@@ -183,7 +183,7 @@ the pull request description.
 Clearly identify assumptions and uncertainties.
 
 The maintainer has experience with Python and software
-mainment but limited experience with TypeScript.
+development but limited experience with TypeScript.
 
 Use straightforward explanations when discussing language
 features or implementation details.
