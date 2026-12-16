@@ -49,19 +49,19 @@
                         "type": "string",
                         "default": "",
                         "description": "Set odoo-bin path",
-                        "scope": "window"
+                        "scope": "resource"
                     },
                     "odooScaffold.pythonVirtualEnv": {
                         "type": "string",
                         "default": "",
                         "description": "Set Python from you virtualenv",
-                        "scope": "window"
+                        "scope": "resource"
                     },
                     "odooScaffold.odooTemplatePath": {
                         "type": "string",
                         "default": "",
                         "description": "Set odoo template path",
-                        "scope": "window"
+                        "scope": "resource"
                     }
                 }
             }
@@ -77,6 +77,7 @@
             "explorer/context": [
                 {
                     "command": "extension.odooScaffold",
+                    "when": "explorerResourceIsFolder",
                     "group": "navigation"
                 }
             ]
