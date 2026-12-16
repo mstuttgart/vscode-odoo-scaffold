@@ -37,6 +37,7 @@
     "activationEvents": [
         "onCommand:extension.odooScaffold"
     ],
+    "extensionKind": ["workspace"],
     "main": "./out/extension",
     "contributes": {
         "configuration": [

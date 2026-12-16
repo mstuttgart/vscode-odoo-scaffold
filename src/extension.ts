@@ -1,5 +1,6 @@
 'use strict';
 
+import { getDestination } from './destination';
 import { runScaffold } from './scaffold';
 import * as vscode from 'vscode';
 
@@ -20,15 +21,6 @@ export function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        const projectRoot = activeWorkspace[0].uri.fsPath;
-
-        // Get path where module will be created
-        let relativePath = fileObj ? fileObj.path : projectRoot;
-        
-        if (process.platform === 'win32' && relativePath.charAt(0) === '/') {
-            relativePath = relativePath.substr(1);
-        }
-
         // Get odoo-bin path from configuration
         const odooBinPath = vscode.workspace.getConfiguration('odooScaffold').get<string>('odooBinPath');
 
@@ -47,7 +39,7 @@ export function activate(context: vscode.ExtensionContext) {
 
         // User Input to path of new module
         vscode.window.showInputBox({
-            value: relativePath || '',
+            value: getDestination(fileObj, activeWorkspace[0].uri),
             prompt: 'Enter path of new Odoo module (/path/subpath/to/module)',
             validateInput: (value) => {
                 if (value) {

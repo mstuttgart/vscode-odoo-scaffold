@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -73,4 +73,38 @@ test('signal termination reports failure', { skip: process.platform === 'win32' 
     const { result } = await execute(t, { FIXTURE_TERMINATE: '1' });
     assert.ok(!result.success);
     assert.match(result.message, /SIGTERM/);
+});
+
+test('runs an executable and script with spaces and preserves destination arguments', async t => {
+    const cwd = await mkdtemp(join(tmpdir(), 'odoo paths-'));
+    t.after(() => rm(cwd, { recursive: true, force: true }));
+
+    const pythonPath = join(cwd, 'Python env.exe');
+    if (process.platform === 'win32') {
+        await copyFile(process.execPath, pythonPath);
+    } else {
+        await symlink(process.execPath, pythonPath);
+    }
+    const odooBinPath = join(cwd, 'Odoo bin.js');
+    await copyFile(join(__dirname, 'fixtures', 'process.js'), odooBinPath);
+
+    for (const destination of [
+        '/opt/odoo/addons',
+        '/home/dev/My Projects/ação',
+        '/Users/dev/Odoo Projects',
+        'D:\\My Projects\\模块',
+        '\\\\server\\shared folder\\ação',
+    ]) {
+        for (const templatePath of [undefined, template]) {
+            const results: Result[] = [];
+            await runScaffold({
+                pythonPath, odooBinPath, destination, moduleName, templatePath,
+            }, () => {}, result => results.push(result), { cwd, env: { FIXTURE_INCLUDE_SCRIPT: '1' } });
+            assert.deepEqual(results, [{ success: true }]);
+            const argv = JSON.parse(await readFile(join(cwd, 'argv.json'), 'utf8')) as string[];
+            assert.deepEqual(argv, templatePath
+                ? [odooBinPath, 'scaffold', '-t', templatePath, moduleName, destination]
+                : [odooBinPath, 'scaffold', moduleName, destination]);
+        }
+    }
 });
