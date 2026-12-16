@@ -91,7 +91,7 @@
     "devDependencies": {
         "@types/mocha": "^2.2.42",
         "@types/node": "^8.10.66",
-        "@vscode/vsce": "^2.21.1",
+        "@vscode/vsce": "^4.1.1",
         "tslint": "^5.8.0",
         "typescript": "^2.6.1"
     },
