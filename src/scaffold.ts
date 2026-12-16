@@ -1,6 +1,6 @@
 import { spawn, type SpawnOptionsWithoutStdio } from 'child_process';
 
-interface ScaffoldOptions {
+export interface ScaffoldOptions {
     pythonPath: string;
     odooBinPath: string;
     moduleName: string;
