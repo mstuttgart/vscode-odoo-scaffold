@@ -1,5 +1,6 @@
 'use strict';
 
+import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import * as vscode from 'vscode';
 
 
@@ -7,7 +8,7 @@ import * as vscode from 'vscode';
 // your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
 
-    let disposable = vscode.commands.registerCommand('extension.odooScaffold', (fileObj) => {
+    const disposable = vscode.commands.registerCommand('extension.odooScaffold', (fileObj?: vscode.Uri) => {
 
         // Get project path
         const activeWorkspace = vscode.workspace.workspaceFolders;
@@ -26,10 +27,10 @@ export function activate(context: vscode.ExtensionContext) {
         }
 
         // Get odoo-bin path from configuration
-        const odooBinPath = vscode.workspace.getConfiguration('odooScaffold').get('odooBinPath');
+        const odooBinPath = vscode.workspace.getConfiguration('odooScaffold').get<string>('odooBinPath');
 
         // Get Python enviromnent path
-        const pythonPath = vscode.workspace.getConfiguration('odooScaffold').get('pythonVirtualEnv');
+        const pythonPath = vscode.workspace.getConfiguration('odooScaffold').get<string>('pythonVirtualEnv');
 
         if (!odooBinPath) {
             console.log('OdooBinPath not set in settings. Please add it');
@@ -76,14 +77,10 @@ export function activate(context: vscode.ExtensionContext) {
                     return;
                 }
 
-                const odooTemplatePath = vscode.workspace.getConfiguration('odooScaffold').get('odooTemplatePath');
+                const odooTemplatePath = vscode.workspace.getConfiguration('odooScaffold').get<string>('odooTemplatePath');
 
                 // Run odoo scaffold command
-                // const spawn = require('child_process').spawnSync;
-
-                var process;
-
-                var { spawn } = require('child_process');
+                let child: ChildProcessWithoutNullStreams;
     
                 if (!odooTemplatePath) {
                     console.log('OdooTemplatePath not set in settings.');
@@ -93,26 +90,26 @@ export function activate(context: vscode.ExtensionContext) {
                     console.log(fullPath);
                     console.log(pythonPath)
 
-                    process = spawn(pythonPath, [odooBinPath, 'scaffold', module_name, fullPath]);
+                    child = spawn(pythonPath, [odooBinPath, 'scaffold', module_name, fullPath]);
 
-                    console.log('stdout ', process.stdout.toString());
+                    console.log('stdout ', child.stdout.toString());
 
                 }
                 else {
-                    process = spawn(pythonPath, [odooBinPath, 'scaffold', '-t', odooTemplatePath, module_name, fullPath]);
+                    child = spawn(pythonPath, [odooBinPath, 'scaffold', '-t', odooTemplatePath, module_name, fullPath]);
                 }
 
-                process.stdout.on('data', (data: string) => {
+                child.stdout.on('data', (data: Buffer) => {
                     console.log(`stdout: ${data}`);
                     vscode.window.showInformationMessage('Something went wrong! Please report on GitHub');
                 });
 
-                process.stderr.on('data', (data: string) => {
+                child.stderr.on('data', (data: Buffer) => {
                     console.log(`stderr: ${data}`);
                     vscode.window.showInformationMessage('Something went wrong! Please report on GitHub');
                 });
 
-                process.on('close', (code: string) => {
+                child.on('close', (code: number | null) => {
                     console.log(`child process exited with code ${code}`);
                     vscode.window.showInformationMessage('New Odoo module create successfully!');
                 });
