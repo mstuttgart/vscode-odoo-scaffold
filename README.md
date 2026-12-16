@@ -59,19 +59,37 @@ ext install mstuttgart.odoo-scaffold
 
 ### Settings
 
-By default the extension uses the configuration from [Python extension for Visual Studio Code](https://marketplace.visualstudio.com/items?itemName=ms-python.python).
-
-To configure Python for your project see [Getting Started with Python in VS Code](https://code.visualstudio.com/docs/python/python-tutorial).
-
-You need to set `odoo-bin` path of you `workspace settings` to made this extension works.
+Configure paths on the workspace host, including when using Remote SSH.
+Point both required settings at files. Python can also be a command on
+the host PATH such as `python3`. On Windows a virtual environment typically
+uses `venv\Scripts\python.exe`.
 
 ```json
 {
-  "odooScaffold.odooBinPath": "absolute/path/to/odoo-bin",
-  "pythonVirtualEnv": "absolute/path/to/virtualenv/bin/python",
-  "odooTemplatePath": "absolute/path/to/moduletemplate" // optional
+  "odooScaffold.odooBinPath": "/opt/odoo/odoo-bin",
+  "odooScaffold.pythonVirtualEnv": "/opt/odoo/venv/bin/python",
+  "odooScaffold.odooTemplatePath": ""
 }
 ```
+
+Leave the template empty for the default. Use a readable template directory
+or a built-in name (`default`, `theme`, or `l10n_payroll` where available).
+
+### Input checks
+
+The [Odoo CLI](https://www.odoo.com/documentation/master/developer/reference/cli.html)
+can transform names and create directories. The extension adds these safeguards.
+
+- Choose an existing writable directory. Enter the expanded path, without
+  home or environment variable shortcuts.
+- Use one Python identifier, excluding keywords and Windows device names
+  on Windows. The generated directory name must also pass this check.
+  Unicode identifiers require a host with Unicode property escapes.
+- For Odoo's `l10n_payroll` mode enter two identifiers separated by a hyphen,
+  e.g. `Brazil-br` generates `l10n_br_hr_payroll`.
+- Neither the entered name nor the generated directory (e.g. `MyModule`
+  becomes `my_module`) may already exist, even as a broken symbolic link.
+  These checks cannot prevent concurrent changes during scaffolding.
 
 ## Usage
 
