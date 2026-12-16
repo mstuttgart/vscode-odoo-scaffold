@@ -1,5 +1,4 @@
-'use strict';
-
+import { scaffoldCommand } from './command';
 import { getDestination } from './destination';
 import { runScaffold } from './scaffold';
 import * as vscode from 'vscode';
@@ -21,77 +20,27 @@ export function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // Get odoo-bin path from configuration
-        const odooBinPath = vscode.workspace.getConfiguration('odooScaffold').get<string>('odooBinPath');
-
-        // Get Python enviromnent path
-        const pythonPath = vscode.workspace.getConfiguration('odooScaffold').get<string>('pythonVirtualEnv');
-
-        if (!odooBinPath) {
-            vscode.window.showInformationMessage('OdooBinPath not set in settings. Please add it');
-            return;
-        }
-
-        if (!pythonPath) {
-            vscode.window.showInformationMessage('pythonVirtualEnv not set in settings. Please add it');
-            return;
-        }
-
-        // User Input to path of new module
-        vscode.window.showInputBox({
-            value: getDestination(fileObj, activeWorkspace[0].uri),
-            prompt: 'Enter path of new Odoo module (/path/subpath/to/module)',
-            validateInput: (value) => {
-                if (value) {
-                    return null;
-                }
-                return 'Please enter a valid path';
-            }
-        }).then((fullPath) => {
-
-            if (fullPath === undefined) {
-                vscode.window.showInformationMessage('Invalid path!');
-                return;
-            }
-
-            // User Input to path od new module
-            vscode.window.showInputBox({
-                prompt: 'Enter name of new Odoo module',
-                validateInput: (value) => {
-                    if (value) {
-                        return null;
-                    }
-                    return 'Please enter a valid name to module';
-                }
-            }).then((module_name) => {
-
-                if (module_name === undefined) {
-                    vscode.window.showInformationMessage('Invalid module name!');
+        const settings = vscode.workspace.getConfiguration('odooScaffold');
+        return scaffoldCommand({
+            pythonPath: settings.get<string>('pythonVirtualEnv'),
+            odooBinPath: settings.get<string>('odooBinPath'),
+            templatePath: settings.get<string>('odooTemplatePath'),
+        }, getDestination(fileObj, activeWorkspace[0].uri),
+            options => vscode.window.showInputBox(options),
+            message => vscode.window.showErrorMessage(message),
+            options => runScaffold(options, text => output.append(text), result => {
+                if (result.success) {
+                    vscode.window.showInformationMessage('New Odoo module created successfully!');
                     return;
                 }
 
-                const odooTemplatePath = vscode.workspace.getConfiguration('odooScaffold').get<string>('odooTemplatePath');
-
-                return runScaffold({
-                    pythonPath, odooBinPath, moduleName: module_name,
-                    destination: fullPath, templatePath: odooTemplatePath,
-                }, text => output.append(text), (result) => {
-                    if (result.success) {
-                        vscode.window.showInformationMessage('New Odoo module created successfully!');
-                        return;
+                output.appendLine(`\n${result.message}`);
+                vscode.window.showErrorMessage(result.message, 'Show Logs').then(action => {
+                    if (action === 'Show Logs') {
+                        output.show();
                     }
-
-                    output.appendLine(`\n${result.message}`);
-                    vscode.window.showErrorMessage(result.message, 'Show Logs').then(action => {
-                        if (action === 'Show Logs') {
-                            output.show();
-                        }
-                    });
                 });
-            });
-
-        });
-
+            }));
     });
 
     context.subscriptions.push(disposable);
