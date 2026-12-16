@@ -154,11 +154,11 @@ Never claim that a test passed without executing it.
 
 ## Git workflow
 
-- Use develop as the default integration branch.
+- Use main as the default integration branch.
 - Create a dedicated branch for each task.
 - Use Conventional Commits.
 - Keep commits focused on a single responsibility.
-- Do not push directly to develop.
+- Do not push directly to main.
 - Do not merge pull requests automatically.
 - Do not create release tags or publish the extension without
   explicit maintainer authorization.
@@ -183,7 +183,7 @@ the pull request description.
 Clearly identify assumptions and uncertainties.
 
 The maintainer has experience with Python and software
-development but limited experience with TypeScript.
+mainment but limited experience with TypeScript.
 
 Use straightforward explanations when discussing language
 features or implementation details.
