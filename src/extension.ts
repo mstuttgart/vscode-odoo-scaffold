@@ -1,5 +1,4 @@
-import { scaffoldCommand } from './command';
-import { getDestination } from './destination';
+import { workspaceCommand } from './command';
 import { runScaffold } from './scaffold';
 import * as vscode from 'vscode';
 
@@ -11,21 +10,10 @@ export function activate(context: vscode.ExtensionContext) {
     const output = vscode.window.createOutputChannel('Odoo Scaffold');
     context.subscriptions.push(output);
 
-    const disposable = vscode.commands.registerCommand('extension.odooScaffold', (fileObj?: vscode.Uri) => {
+    const disposable = vscode.commands.registerCommand('extension.odooScaffold', (resource?: vscode.Uri) => {
 
-        // Get project path
-        const activeWorkspace = vscode.workspace.workspaceFolders;
-
-        if (!activeWorkspace) {
-            return;
-        }
-
-        const settings = vscode.workspace.getConfiguration('odooScaffold');
-        return scaffoldCommand({
-            pythonPath: settings.get<string>('pythonVirtualEnv'),
-            odooBinPath: settings.get<string>('odooBinPath'),
-            templatePath: settings.get<string>('odooTemplatePath'),
-        }, getDestination(fileObj, activeWorkspace[0].uri),
+        return workspaceCommand(resource, vscode.workspace,
+            () => vscode.window.showWorkspaceFolderPick(),
             options => vscode.window.showInputBox(options),
             message => vscode.window.showErrorMessage(message),
             options => runScaffold(options, text => output.append(text), result => {
