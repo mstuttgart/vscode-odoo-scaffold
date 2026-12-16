@@ -1,6 +1,6 @@
 import type { InputBoxOptions } from 'vscode';
 import type { ScaffoldOptions } from './scaffold';
-import { type Configuration, validateConfiguration, validateDestination, validateTarget } from './validation';
+import { type Configuration, resolveConfiguration, validateConfiguration, validateDestination, validateTarget } from './validation';
 
 export async function scaffoldCommand(
     config: Configuration,
@@ -13,10 +13,7 @@ export async function scaffoldCommand(
     if (problem) {
         return reportError(problem);
     }
-    const { pythonPath, odooBinPath, templatePath } = config;
-    if (!pythonPath || !odooBinPath) {
-        return;
-    }
+    const { templatePath } = config;
     const destination = await ask({
         value: initialDestination,
         prompt: 'Enter the existing directory for the new Odoo module',
@@ -35,9 +32,13 @@ export async function scaffoldCommand(
     }
 
     // The filesystem may have changed while the input boxes were open.
-    const error = await validateConfiguration(config) || await validateDestination(destination) || await checkName(moduleName);
+    const resolved = await resolveConfiguration(config);
+    if (typeof resolved === 'string') {
+        return reportError(resolved);
+    }
+    const error = await validateDestination(destination) || await checkName(moduleName);
     if (error) {
         return reportError(error);
     }
-    await start({ ...config, pythonPath, odooBinPath, destination, moduleName });
+    await start({ ...resolved, destination, moduleName });
 }

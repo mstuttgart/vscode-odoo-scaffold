@@ -37,7 +37,7 @@ async function checkPath(value: string, directory: boolean, mode: number): Promi
     }
 }
 
-async function checkPython(value: string): Promise<string | undefined> {
+async function checkPython(value: string): Promise<{ pythonPath: string } | { error: string }> {
     const windows = process.platform === 'win32';
     const command = path.basename(value) === value;
     const searchPath = process.env.PATH ?? (windows ? '' : '/usr/bin:/bin');
@@ -45,35 +45,44 @@ async function checkPython(value: string): Promise<string | undefined> {
     if (windows && command) {
         folders.unshift('');
     }
-    const suffixes = windows ? ['.com', '.exe'] : [''];
-    if (windows && path.extname(value)) {
-        suffixes.unshift('');
+    // Windows X_OK only checks existence. Limit direct execution to native file types.
+    const extension = path.extname(value).toLowerCase();
+    if (windows && extension && extension !== '.exe' && extension !== '.com') {
+        return { error: 'Choose a .exe or .com executable.' };
     }
+    const suffixes = windows && !extension ? ['.com', '.exe'] : [''];
     let failure = command ? 'Command not found on PATH.' : missing;
     for (const folder of folders) {
         const directory = windows ? folder.replace(/^"(.*)"$/, '$1') : folder;
         for (const suffix of suffixes) {
-            const problem = await checkPath(directory ? path.join(directory, value + suffix) : value + suffix, false, X_OK);
+            const candidate = directory ? path.join(directory, value + suffix) : value + suffix;
+            const executable = windows ? path.resolve(candidate) : candidate;
+            const problem = await checkPath(executable, false, X_OK);
             if (!problem) {
-                return;
+                return { pythonPath: windows ? executable : value };
             }
             if (problem !== missing) {
                 failure = problem;
             }
         }
     }
-    return failure;
+    return { error: failure };
 }
 
 export async function validateConfiguration(config: Configuration): Promise<string | undefined> {
+    const result = await resolveConfiguration(config);
+    return typeof result === 'string' ? result : undefined;
+}
+
+export async function resolveConfiguration(config: Configuration) {
     const { pythonPath, odooBinPath, templatePath } = config;
     const pythonHint = 'Set odooScaffold.pythonVirtualEnv to the executable (venv/bin/python or venv\\Scripts\\python.exe).';
     if (typeof pythonPath !== 'string' || !pythonPath.trim()) {
         return pythonHint;
     }
-    const problem = await checkPython(pythonPath);
-    if (problem) {
-        return `${pythonHint} ${pythonPath}: ${problem}`;
+    const interpreter = await checkPython(pythonPath);
+    if ('error' in interpreter) {
+        return `${pythonHint} ${pythonPath}: ${interpreter.error}`;
     }
     const scriptHint = 'Set odooScaffold.odooBinPath to the readable odoo-bin file.';
     if (typeof odooBinPath !== 'string' || !odooBinPath.trim()) {
@@ -83,15 +92,17 @@ export async function validateConfiguration(config: Configuration): Promise<stri
     if (scriptError) {
         return `${scriptHint} ${odooBinPath}: ${scriptError}`;
     }
+    const resolved = { ...config, pythonPath: interpreter.pythonPath, odooBinPath };
     if (templatePath === undefined || templatePath === '' ||
         ['default', 'theme', 'l10n_payroll'].includes(templatePath)) {
-        return;
+        return resolved;
     }
     const templateError = typeof templatePath === 'string' && templatePath.trim()
         ? await checkPath(templatePath, true, R_OK | X_OK) : 'Clear the setting for the default template.';
     if (templateError) {
         return `Set odooScaffold.odooTemplatePath to a readable template directory. ${templatePath}: ${templateError}`;
     }
+    return resolved;
 }
 
 export async function validateDestination(value: string): Promise<string | undefined> {

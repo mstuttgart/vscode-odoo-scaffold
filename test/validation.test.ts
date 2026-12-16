@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { validateConfiguration, validateDestination, validateModuleName, validateTarget } from '../src/validation';
+import { runScaffold } from '../src/scaffold';
 import { scaffoldCommand } from '../src/command';
 
 async function fixture(t: TestContext) {
@@ -143,4 +144,54 @@ test('inline validation catches conflicts and rechecks after the last prompt', a
     }, message => errors.push(message), async () => assert.fail('unexpected process start'));
     assert.equal(errors.length, 1);
     assert.match(errors[0], /already exists/);
+});
+
+const windowsOnly = { skip: process.platform !== 'win32' && 'Requires native Windows executable resolution' };
+
+for (const filename of ['README.txt', 'odoo.conf', 'script.py', 'start.cmd', 'start.bat']) {
+    test(`Windows rejects existing ${filename} before process startup`, windowsOnly, async t => {
+        const { config, dir } = await fixture(t);
+        const pythonPath = join(dir, filename);
+        await writeFile(pythonPath, 'regular file');
+        const errors: string[] = [];
+        await scaffoldCommand({ ...config, pythonPath }, dir,
+            async () => assert.fail('unexpected prompt'), message => errors.push(message),
+            async () => assert.fail('unexpected process start'));
+        assert.equal(errors.length, 1);
+        assert.match(errors[0], /odooScaffold\.pythonVirtualEnv.*\.exe.*\.com/i);
+    });
+}
+
+test('Windows accepts absolute .exe, .ExE and .COM paths with spaces and Unicode', windowsOnly, async t => {
+    const { config, dir } = await fixture(t);
+    const pythonPath = join(dir, 'Python ação.exe');
+    await copyFile(process.execPath, pythonPath);
+    for (const candidate of [pythonPath, join(dir, 'Python ação.ExE')]) {
+        assert.equal(await validateConfiguration({ ...config, pythonPath: candidate }), undefined);
+    }
+    const com = join(dir, 'Python 模块.COM');
+    await copyFile(process.execPath, com);
+    assert.equal(await validateConfiguration({ ...config, pythonPath: com }), undefined);
+});
+
+test('Windows passes the validated PATH executable to spawn for python and python3', windowsOnly, async t => {
+    const { config, dir } = await fixture(t);
+    const odooBinPath = join(__dirname, 'fixtures', 'process.js');
+    const original = process.env.PATH;
+    t.after(() => { process.env.PATH = original; });
+    process.env.PATH = dir;
+    for (const command of ['python', 'python3']) {
+        const executable = join(dir, command + '.exe');
+        await copyFile(process.execPath, executable);
+        const answers = [dir, 'fresh'];
+        const starts: string[] = [];
+        await scaffoldCommand({ ...config, odooBinPath, pythonPath: command }, dir,
+            async () => answers.shift(), message => assert.fail(message),
+            async options => {
+                starts.push(options.pythonPath);
+                await runScaffold(options, () => {}, result => assert.deepEqual(result, { success: true }), { cwd: dir });
+            });
+        assert.deepEqual(JSON.parse(await readFile(join(dir, 'argv.json'), 'utf8')), ['scaffold', 'fresh', dir]);
+        assert.deepEqual(starts, [executable]);
+    }
 });
