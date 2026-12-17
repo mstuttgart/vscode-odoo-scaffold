@@ -8,3 +8,10 @@ test/**
 tsconfig.json
 vsc-extension-quickstart.md
 eslint.config.mjs
+.github/**
+AGENTS.md
+docs/**
+.gitattributes
+.agents/**
+.codex/**
+.aws/**
