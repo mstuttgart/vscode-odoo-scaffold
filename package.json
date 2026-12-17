@@ -2,7 +2,7 @@
     "name": "odoo-scaffold",
     "displayName": "Odoo Scaffold",
     "description": "Odoo modules made easy",
-    "version": "0.1.5",
+    "version": "0.2.0",
     "publisher": "mstuttgart",
     "license": "SEE LICENSE IN LICENSE",
     "engines": {
