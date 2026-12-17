@@ -1,124 +1,148 @@
-<h1 align="center">
-<br>
-<a name="top" href="https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold">
-<img src="https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/develop/images/icon.png">
-</a>
-<br>
-Visual Code Odoo Scaffold
-<br>
-</h1>
+![Odoo Scaffold icon](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/main/images/icon.png)
 
-<h4 align="center">A Visual Code extension to create Odoo modules easily</h4>
+# Odoo Scaffold
 
-<p align="center">
-  <a href="https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold">
-    <img src="https://vsmarketplacebadges.dev/version-short/mstuttgart.odoo-scaffold.png?style=for-the-badge&color=875A7B" alt="Version">
-  </a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold">
-<img alt="Visual Studio Marketplace Installs" src="https://img.shields.io/visual-studio-marketplace/i/mstuttgart.odoo-scaffold?color=875A7B&style=for-the-badge">
-  </a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold">
-<img alt="Visual Studio Marketplace Downloads" src="https://img.shields.io/visual-studio-marketplace/d/mstuttgart.odoo-scaffold?color=875A7B&style=for-the-badge">
-  </a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold">
-<img alt="Visual Studio Marketplace Rating" src="https://img.shields.io/visual-studio-marketplace/r/mstuttgart.odoo-scaffold?color=875A7B&style=for-the-badge">
-  </a>
-</p>
+Create Odoo modules from Visual Studio Code using your installation’s `odoo-bin scaffold` command.
 
-<p align="center">
-<a href="#about">About</a> |
-<a href="#requirements">Requirements</a> |
-<a href="#installation">Installation</a> |
-<a href="#usage">Usage</a> |
-<a href="#release-notes">Release Notes</a> |
-<a href="#credits">Credits</a>
-</p>
+[![Visual Studio Marketplace version](https://vsmarketplacebadges.dev/version-short/mstuttgart.odoo-scaffold.svg?style=for-the-badge&color=875A7B)](https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold)
+[![CI status on main](https://img.shields.io/github/actions/workflow/status/mstuttgart/vscode-odoo-scaffold/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/mstuttgart/vscode-odoo-scaffold/actions/workflows/ci.yml)
 
-## About
+## Features
 
-This extension allow create Odoo modules from explorer windown in easy way.
+- Start from an Explorer folder or the Command Palette.
+- Use Odoo’s default scaffold, a built-in template or your own template directory.
+- Configure a separate Python interpreter and Odoo installation for each workspace folder.
+- Check paths and module names before running Odoo and inspect process output afterward.
 
 ## Requirements
 
-Work with Odoo 10.0+ and need of `Python Path` configured.
+- Visual Studio Code with a folder open.
+- A Python interpreter with the dependencies required by your Odoo installation.
+- An Odoo installation with a readable `odoo-bin` script that supports `scaffold`.
 
-This extension use Odoo  [scaffold](https://www.odoo.com/documentation/11.0/reference/cmdline.html#scaffolding) command to generate Odoo modules. To use it, you need to set [odoo-bin](https://github.com/odoo/odoo/blob/11.0/odoo-bin) executable path in settings of vscode.
+Odoo Scaffold declares Microsoft’s Python extension (`ms-python.python`) as a dependency.
+It does **not** read that extension’s selected interpreter. Configure Python explicitly below.
+
+For older installations, including Odoo 12, use the interpreter and templates appropriate
+for that Odoo version. Automated tests use a stand-in for Odoo and do not verify individual Odoo releases.
 
 ## Installation
 
-Launch *Quick Open*
-  - <img src="https://www.kernel.org/theme/images/logos/favicon.png" width=16 height=16/> <a href="https://code.visualstudio.com/shortcuts/keyboard-shortcuts-linux.pdf">Linux</a> `Ctrl+P`
-  - <img src="https://developer.apple.com/favicon.ico" width=16 height=16/> <a href="https://code.visualstudio.com/shortcuts/keyboard-shortcuts-macos.pdf">macOS</a> `⌘P`
-  - <img src="https://www.microsoft.com/favicon.ico" width=16 height=16/> <a href="https://code.visualstudio.com/shortcuts/keyboard-shortcuts-windows.pdf">Windows</a> `Ctrl+P`
+In the Extensions view, search for [Odoo Scaffold](https://marketplace.visualstudio.com/items?itemName=mstuttgart.odoo-scaffold)
+by **mstuttgart** and select **Install**, or run the following command.
 
-Paste the following command and press `Enter`:
-
-```
-ext install mstuttgart.odoo-scaffold
+```sh
+code --install-extension mstuttgart.odoo-scaffold
 ```
 
-### Settings
+## Configuration
 
-Configure paths on the workspace host, including when using Remote SSH.
-Point both required settings at files. Python can also be a command on
-the host PATH such as `python3`. On Windows a virtual environment typically
-uses `venv\Scripts\python.exe`.
+Open VS Code Settings, select **Workspace** and search for `odooScaffold`.
+For a single folder, you can also edit `.vscode/settings.json`.
+In a multi-root workspace, use the **Folder** tab or that folder’s `.vscode/settings.json` for overrides.
+
+| Setting | Required | Value |
+| --- | --- | --- |
+| `odooScaffold.odooBinPath` | Yes | Full path to the readable `odoo-bin` file. |
+| `odooScaffold.pythonVirtualEnv` | Yes | Path to the Python **executable**, never the virtual environment directory. A command such as `python3` or `python.exe` also works if available on the workspace host’s `PATH`. |
+| `odooScaffold.odooTemplatePath` | No | Readable template directory or built-in name. Omit it or set it to `""` for standard Odoo scaffolding. |
+
+Adapt the paths to your installation. Use full paths even when they contain spaces.
+
+**Linux with the default template**
 
 ```json
 {
   "odooScaffold.odooBinPath": "/opt/odoo/odoo-bin",
-  "odooScaffold.pythonVirtualEnv": "/opt/odoo/venv/bin/python",
-  "odooScaffold.odooTemplatePath": ""
+  "odooScaffold.pythonVirtualEnv": "/opt/odoo/venv/bin/python"
 }
 ```
 
-Leave the template empty for the default. Use a readable template directory
-or a built-in name (`default`, `theme`, or `l10n_payroll` where available).
+**macOS with a custom template directory**
 
-### Input checks
+```json
+{
+  "odooScaffold.odooBinPath": "/Users/alex/odoo/odoo-bin",
+  "odooScaffold.pythonVirtualEnv": "/Users/alex/odoo/.venv/bin/python",
+  "odooScaffold.odooTemplatePath": "/Users/alex/templates/addon"
+}
+```
 
-The [Odoo CLI](https://www.odoo.com/documentation/master/developer/reference/cli.html)
-can transform names and create directories. The extension adds these safeguards.
+**Windows with a virtual environment**
 
-- Choose an existing writable directory. Enter the expanded path, without
-  home or environment variable shortcuts.
-- Use one Python identifier, excluding keywords and Windows device names
-  on Windows. The generated directory name must also pass this check.
-  Unicode identifiers require a host with Unicode property escapes.
-- For Odoo's `l10n_payroll` mode enter two identifiers separated by a hyphen,
-  e.g. `Brazil-br` generates `l10n_br_hr_payroll`.
-- Neither the entered name nor the generated directory (e.g. `MyModule`
-  becomes `my_module`) may already exist, even as a broken symbolic link.
-  These checks cannot prevent concurrent changes during scaffolding.
+```json
+{
+  "odooScaffold.odooBinPath": "C:\\Odoo Projects\\odoo\\odoo-bin",
+  "odooScaffold.pythonVirtualEnv": "C:\\Odoo Projects\\venv\\Scripts\\python.exe"
+}
+```
+
+### Templates
+
+For a custom scaffold, point the template setting at the directory containing your template files.
+The extension also accepts the built-in names `default`, `theme` and `l10n_payroll`.
+Availability depends on your Odoo version. Check your installation before using a named template.
+
+Where supported, `l10n_payroll` requires two identifiers separated by a hyphen.
+For example, enter `Brazil-br` to generate `l10n_br_hr_payroll`.
 
 ## Usage
 
-### From window explorer
+1. In **Explorer**, right-click a folder and choose **New Odoo Module**.
+   Alternatively, open the **Command Palette** and run **Python: New Odoo Module**.
+2. Confirm or edit the suggested destination and press **Enter**.
+   Choose an existing writable parent directory, such as your custom add-ons folder.
+   Enter the full path without `~` or environment variables.
+3. Enter a technical module name such as `sale_custom` and press **Enter** to run Odoo.
+   Press **Escape** at any prompt to cancel before scaffolding starts.
 
-Right click on Explorer Window and click in `New Odoo Module`.
+![New Odoo Module in the Explorer folder context menu](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/main/images/screenshot.png)
 
-![feature X](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/develop/images/screenshot.png)
+Odoo may convert names such as `MyModule` to `my_module`.
+Before starting, the extension checks both the entered and expected generated names.
+If either path already exists, it asks you to choose another name.
 
-Confirme the selected path (press `Enter`) and type the new module name and press `Enter`.
+## Multi-root workspaces
 
-![feature X](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/develop/images/screenshot_1.png)
+The Command Palette selects the only workspace folder automatically or asks you to choose
+when several are open. Explorer uses the workspace folder that contains the selected directory.
+Editing the destination keeps the original folder’s Python, Odoo and template settings.
 
-### From command panel
+## Remote development
 
-Press `ctrl+shift+p` to open command panel and type `Python: New Odoo Module`. 
+For Remote SSH, WSL or Dev Containers, install Odoo Scaffold in the connected workspace.
+The extension runs on the workspace host. Python, Odoo, templates and the destination must
+be accessible there. VS Code handles the connection.
 
-Type the path of where new module will be create:
+For example, when connecting from Windows to a Linux server over Remote SSH,
+use Linux paths such as `/opt/odoo/odoo-bin` and `/opt/odoo/venv/bin/python` on the server.
 
-![feature X](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/develop/images/screenshot2.png)
+## Troubleshooting
 
-Type the name of new module:
+| Problem | What to check |
+| --- | --- |
+| Python command missing | Check the workspace host’s `PATH` or specify the full executable path. |
+| Virtual environment directory rejected | Point to `venv/bin/python` or `venv\Scripts\python.exe` inside the project. |
+| Invalid Odoo path | Include the actual `odoo-bin` filename and check read permissions. |
+| Missing Python package | Install Odoo’s dependencies in the interpreter configured for this folder. |
+| Invalid template | Check directory access or clear the template setting to try the default. |
+| Invalid module name | Use a Python identifier such as `sale_custom`. Avoid keywords, leading digits, spaces, path separators and Windows device names. |
+| Target already exists | Check for both spellings in the destination and choose an unused name. |
+| Wrong workspace settings | Check the selected root and its folder overrides. Start again to switch environments. |
+| Remote path unavailable | Verify the extension runs in the connected workspace and use paths inside that host. |
+| Scaffold fails | Select **Show Logs** on the process error. Check startup errors, exit codes or termination signals. Warnings alone do not indicate failure. |
+| Find diagnostic output | Open **View → Output** and select **Odoo Scaffold** to see standard output and errors. |
 
-![feature X](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/develop/images/screenshot_1.png)
+## Maintenance
 
-## Release Notes
+Odoo Scaffold is in maintenance mode. Development focuses on stability, compatibility and bug fixes.
+Contributions and [bug reports](https://github.com/mstuttgart/vscode-odoo-scaffold/issues) are welcome.
+Support and releases are provided on a best-effort basis.
 
-See [changelog](CHANGELOG.md).
+## Changelog
 
-## Credits
+See the [changelog](https://github.com/mstuttgart/vscode-odoo-scaffold/blob/main/CHANGELOG.md).
 
-Copyright (C) 2018-2023 by Michell Stuttgart
+## License
+
+[MIT License](https://github.com/mstuttgart/vscode-odoo-scaffold/blob/main/LICENSE) © Michell Stuttgart
