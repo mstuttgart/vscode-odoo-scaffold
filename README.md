@@ -1,6 +1,8 @@
-![Odoo Scaffold icon](https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/main/images/icon.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/mstuttgart/vscode-odoo-scaffold/main/images/icon.png" alt="Odoo Scaffold icon">
+</p>
 
-# Odoo Scaffold
+<h1 align="center">Odoo Scaffold</h1>
 
 Create Odoo modules from Visual Studio Code using your installation’s `odoo-bin scaffold` command.
 
