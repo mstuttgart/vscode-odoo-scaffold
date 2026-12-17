@@ -74,7 +74,12 @@ export async function validateConfiguration(config: Configuration): Promise<stri
     return typeof result === 'string' ? result : undefined;
 }
 
-export async function resolveConfiguration(config: Configuration) {
+interface ResolvedConfiguration extends Configuration {
+    pythonPath: string;
+    odooBinPath: string;
+}
+
+export async function resolveConfiguration(config: Configuration): Promise<ResolvedConfiguration | string> {
     const { pythonPath, odooBinPath, templatePath } = config;
     const pythonHint = 'Set odooScaffold.pythonVirtualEnv to the executable (venv/bin/python or venv\\Scripts\\python.exe).';
     if (typeof pythonPath !== 'string' || !pythonPath.trim()) {

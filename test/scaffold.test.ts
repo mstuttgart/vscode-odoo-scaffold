@@ -3,7 +3,7 @@ import { copyFile, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { runScaffold, type Result } from '../src/scaffold';
+import { runScaffold } from '../src/scaffold';
 
 const moduleName = 'módulo';
 const destination = '/tmp/新 模块';
@@ -14,13 +14,11 @@ async function execute(t: TestContext, env: NodeJS.ProcessEnv = {}, templatePath
     const cwd = await mkdtemp(join(tmpdir(), 'odoo scaffold-'));
     t.after(() => rm(cwd, { recursive: true, force: true }));
     const chunks: string[] = [];
-    const results: Result[] = [];
-    await runScaffold({
+    const result = await runScaffold({
         pythonPath, odooBinPath: join(__dirname, 'fixtures', 'process.js'),
         moduleName, destination, templatePath,
-    }, text => chunks.push(text), result => results.push(result), { cwd, env });
-    assert.equal(results.length, 1);
-    return { result: results[0], chunks, argv: () => readFile(join(cwd, 'argv.json'), 'utf8') };
+    }, text => chunks.push(text), { cwd, env });
+    return { result, chunks, argv: () => readFile(join(cwd, 'argv.json'), 'utf8') };
 }
 
 test('silent success with standard arguments', async t => {
@@ -96,11 +94,10 @@ test('runs an executable and script with spaces and preserves destination argume
         '\\\\server\\shared folder\\ação',
     ]) {
         for (const templatePath of [undefined, template]) {
-            const results: Result[] = [];
-            await runScaffold({
+            const result = await runScaffold({
                 pythonPath, odooBinPath, destination, moduleName, templatePath,
-            }, () => {}, result => results.push(result), { cwd, env: { FIXTURE_INCLUDE_SCRIPT: '1' } });
-            assert.deepEqual(results, [{ success: true }]);
+            }, () => {}, { cwd, env: { FIXTURE_INCLUDE_SCRIPT: '1' } });
+            assert.deepEqual(result, { success: true });
             const argv = JSON.parse(await readFile(join(cwd, 'argv.json'), 'utf8')) as string[];
             assert.deepEqual(argv, templatePath
                 ? [odooBinPath, 'scaffold', '-t', templatePath, moduleName, destination]
