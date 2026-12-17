@@ -31,20 +31,22 @@ For local release checks run `python3 -B -m unittest discover -s .github/scripts
 
 ## Trust and recovery
 
-In GitHub Settings → Environments, restrict production to main and require
-reviewers. Disable protection bypass where available. Confirm the Marketplace
-Trusted Publishing policy for publisher mstuttgart, GitHub owner mstuttgart,
+GitHub's required reviewers rule for the production environment blocks the
+publish job until a reviewer approves the deployment. **Removing this rule
+removes the manual approval gate.** Keep production restricted to main and
+administrator bypass disabled in GitHub Settings → Environments.
+
+Confirm the Marketplace Trusted Publishing policy for publisher mstuttgart,
+GitHub owner mstuttgart,
 repository vscode-odoo-scaffold, workflow publish.yml and environment production.
 Keep the filename stable. Only the publish job can request a GitHub OIDC token.
 Marketplace verifies the workflow identity, so after successful migration the
 old PAT can be retired separately after checking for other consumers.
 
 For failures, inspect the first failing step and the build summary. Check the
-tag, dispatched SHA, version and artifact expiry. The approval check reads the
-public GitHub run review history. Missing approval, API errors or rate limits
-block publishing. Check the environment rules and API availability. For OIDC
-errors compare the policy fields above. Never log tokens. For digest failures
-discard the artifact and investigate before starting a fresh validation.
+tag, dispatched SHA, version and artifact expiry. For OIDC errors, compare the policy
+fields above. Never log tokens. For digest failures, discard the artifact and
+investigate before starting a fresh validation.
 
 If upload may have succeeded, check the publisher portal and wait for Marketplace
 processing before retrying. If the version is present, do not resubmit it.
