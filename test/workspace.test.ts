@@ -64,13 +64,17 @@ async function fixture(t: TestContext) {
         }, async () => {
             picks++;
             return choice;
-        }, async options => {
-            if (options.value === undefined) {
-                return 'my_module';
-            }
-            suggestions.push(options.value);
-            return edit ?? options.value;
-        }, message => errors.push(message), async options => { starts.push(options); });
+        }, {
+            async ask(options) {
+                if (options.value === undefined) {
+                    return 'my_module';
+                }
+                suggestions.push(options.value);
+                return edit ?? options.value;
+            },
+            reportError: message => errors.push(message),
+            start: async options => { starts.push(options); },
+        });
         return { picks, reads, errors, starts, suggestions };
     }
     function expected(folder: WorkspaceFolder, destination: string) {

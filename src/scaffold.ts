@@ -8,14 +8,13 @@ export interface ScaffoldOptions {
     templatePath?: string;
 }
 
-export type Result = { success: true } | { success: false; message: string };
+export type ScaffoldResult = { success: true } | { success: false; message: string };
 
-export async function runScaffold(
+export function runScaffold(
     options: ScaffoldOptions,
     log: (text: string) => void,
-    notify: (result: Result) => void,
     processOptions: Pick<SpawnOptionsWithoutStdio, 'cwd' | 'env'> = {},
-): Promise<void> {
+): Promise<ScaffoldResult> {
     const { pythonPath, odooBinPath, moduleName, destination, templatePath } = options;
     const args = [odooBinPath, 'scaffold'];
     if (templatePath) {
@@ -23,7 +22,7 @@ export async function runScaffold(
     }
     args.push(moduleName, destination);
 
-    const result = await new Promise<Result>((resolve, reject) => {
+    return new Promise<ScaffoldResult>((resolve, reject) => {
         const child = spawn(pythonPath, args, { ...processOptions, shell: false });
         for (const stream of [child.stdout, child.stderr]) {
             stream.setEncoding('utf8').on('data', log);
@@ -39,10 +38,8 @@ export async function runScaffold(
                 resolve({ success: true });
             }
         });
-    }).catch((error: unknown): Result => ({
+    }).catch((error: unknown): ScaffoldResult => ({
         success: false,
         message: `Could not start Odoo scaffold. ${error instanceof Error ? error.message : String(error)}`,
     }));
-
-    notify(result);
 }

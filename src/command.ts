@@ -3,24 +3,28 @@ import type { InputBoxOptions, Uri, workspace, WorkspaceFolder } from 'vscode';
 import type { ScaffoldOptions } from './scaffold';
 import { type Configuration, resolveConfiguration, validateConfiguration, validateDestination, validateTarget } from './validation';
 
+interface CommandCallbacks {
+    ask: (options: InputBoxOptions) => PromiseLike<string | undefined>;
+    reportError: (message: string) => void;
+    start: (options: ScaffoldOptions) => Promise<void>;
+}
+
 export async function workspaceCommand(
     resource: Uri | undefined,
     project: Pick<typeof workspace, 'workspaceFolders' | 'getWorkspaceFolder' | 'getConfiguration'>,
     pickFolder: () => PromiseLike<WorkspaceFolder | undefined>,
-    ask: (options: InputBoxOptions) => PromiseLike<string | undefined>,
-    reportError: (message: string) => void,
-    start: (options: ScaffoldOptions) => Promise<void>,
+    callbacks: CommandCallbacks,
 ): Promise<void> {
     const folders = project.workspaceFolders;
     if (!folders || folders.length === 0) {
-        return reportError('Open a folder before creating an Odoo module.');
+        return callbacks.reportError('Open a folder before creating an Odoo module.');
     }
 
     let folder: WorkspaceFolder | undefined;
     if (resource) {
         folder = project.getWorkspaceFolder(resource);
         if (!folder) {
-            return reportError('Select a folder inside the current workspace.');
+            return callbacks.reportError('Select a folder inside the current workspace.');
         }
     } else {
         folder = folders.length === 1 ? folders[0] : await pickFolder();
@@ -34,15 +38,13 @@ export async function workspaceCommand(
         pythonPath: settings.get<string>('pythonVirtualEnv'),
         odooBinPath: settings.get<string>('odooBinPath'),
         templatePath: settings.get<string>('odooTemplatePath'),
-    }, getDestination(resource, folder.uri), ask, reportError, start);
+    }, getDestination(resource, folder.uri), callbacks);
 }
 
 export async function scaffoldCommand(
     config: Configuration,
     initialDestination: string,
-    ask: (options: InputBoxOptions) => PromiseLike<string | undefined>,
-    reportError: (message: string) => void,
-    start: (options: ScaffoldOptions) => Promise<void>,
+    { ask, reportError, start }: CommandCallbacks,
 ): Promise<void> {
     const problem = await validateConfiguration(config);
     if (problem) {

@@ -110,8 +110,11 @@ test('command gates process execution and cancels silently at either prompt', as
     await writeFile(existing, 'original');
     const errors: string[] = [];
     const starts: unknown[] = [];
-    const run = (answers: string[], settings = config) => scaffoldCommand(settings, dir,
-        async () => answers.shift(), message => errors.push(message), async options => { starts.push(options); });
+    const run = (answers: string[], settings = config) => scaffoldCommand(settings, dir, {
+        ask: async () => answers.shift(),
+        reportError: message => errors.push(message),
+        start: async options => { starts.push(options); },
+    });
     await run([]);
     await run([dir]);
     assert.deepEqual(errors, []);
@@ -129,19 +132,23 @@ test('command gates process execution and cancels silently at either prompt', as
 test('inline validation catches conflicts and rechecks after the last prompt', async t => {
     const { config, dir } = await fixture(t);
     const errors: string[] = [];
-    await scaffoldCommand(config, dir, async options => {
-        assert.ok(options.validateInput);
-        if (options.value !== undefined) {
-            assert.equal(options.value, dir);
-            assert.ok(await options.validateInput('  '));
-            assert.equal(await options.validateInput(dir), undefined);
-            return dir;
-        }
-        assert.ok(await options.validateInput('../escape'));
-        assert.equal(await options.validateInput('raced'), undefined);
-        await mkdir(join(dir, 'raced'));
-        return 'raced';
-    }, message => errors.push(message), async () => assert.fail('unexpected process start'));
+    await scaffoldCommand(config, dir, {
+        async ask(options) {
+            assert.ok(options.validateInput);
+            if (options.value !== undefined) {
+                assert.equal(options.value, dir);
+                assert.ok(await options.validateInput('  '));
+                assert.equal(await options.validateInput(dir), undefined);
+                return dir;
+            }
+            assert.ok(await options.validateInput('../escape'));
+            assert.equal(await options.validateInput('raced'), undefined);
+            await mkdir(join(dir, 'raced'));
+            return 'raced';
+        },
+        reportError: message => errors.push(message),
+        start: async () => assert.fail('unexpected process start'),
+    });
     assert.equal(errors.length, 1);
     assert.match(errors[0], /already exists/);
 });
@@ -154,9 +161,11 @@ for (const filename of ['README.txt', 'odoo.conf', 'script.py', 'start.cmd', 'st
         const pythonPath = join(dir, filename);
         await writeFile(pythonPath, 'regular file');
         const errors: string[] = [];
-        await scaffoldCommand({ ...config, pythonPath }, dir,
-            async () => assert.fail('unexpected prompt'), message => errors.push(message),
-            async () => assert.fail('unexpected process start'));
+        await scaffoldCommand({ ...config, pythonPath }, dir, {
+            ask: async () => assert.fail('unexpected prompt'),
+            reportError: message => errors.push(message),
+            start: async () => assert.fail('unexpected process start'),
+        });
         assert.equal(errors.length, 1);
         assert.match(errors[0], /odooScaffold\.pythonVirtualEnv.*\.exe.*\.com/i);
     });
@@ -185,12 +194,15 @@ test('Windows passes the validated PATH executable to spawn for python and pytho
         await copyFile(process.execPath, executable);
         const answers = [dir, 'fresh'];
         const starts: string[] = [];
-        await scaffoldCommand({ ...config, odooBinPath, pythonPath: command }, dir,
-            async () => answers.shift(), message => assert.fail(message),
-            async options => {
+        await scaffoldCommand({ ...config, odooBinPath, pythonPath: command }, dir, {
+            ask: async () => answers.shift(),
+            reportError: message => assert.fail(message),
+            async start(options) {
                 starts.push(options.pythonPath);
-                await runScaffold(options, () => {}, result => assert.deepEqual(result, { success: true }), { cwd: dir });
-            });
+                const result = await runScaffold(options, () => {}, { cwd: dir });
+                assert.deepEqual(result, { success: true });
+            },
+        });
         assert.deepEqual(JSON.parse(await readFile(join(dir, 'argv.json'), 'utf8')), ['scaffold', 'fresh', dir]);
         assert.deepEqual(starts, [executable]);
     }
